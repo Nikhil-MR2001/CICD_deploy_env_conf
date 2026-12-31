@@ -1,4 +1,7 @@
+
+
 name: CI/CD Pipeline
+
 on:
   workflow_dispatch:
   push:
@@ -14,6 +17,7 @@ jobs:
       - run: echo "- Lint the code and run unit tests"
 
   build:
+    needs: integration
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6.0.1
@@ -27,17 +31,19 @@ jobs:
       - run: echo "- Simulate and test the artifact"
 
   deploy-development:
+    needs: build
     environment: Development
     runs-on: ubuntu-latest
     steps:
       - run: echo "- Auto-deploy the artifact to the development environment"
 
   deploy-staging:
+    needs: [deploy-development, test-artifact]
     environment: Staging
     runs-on: ubuntu-latest
     steps:
       - run: |
-          echo "After development envirionment is deployed..."
+          echo "After development environment is deployed..."
           echo "and after the artifact tests have passed..."
           echo "- Auto-deploy the artifact to the staging environment"
 
@@ -48,17 +54,18 @@ jobs:
       - run: echo "- Test the staging environment"
 
   deploy-production:
+    needs: test-staging
     environment: Production
-    needs: deploy-staging
     runs-on: ubuntu-latest
     steps:
       - run: |
-          echo "After staging envirionment is deployed..."
+          echo "After staging environment is deployed..."
           echo "and after the staging tests have passed..."
-          echo "require a review before deploying to the production envirionment, then..."
+          echo "require a review before deploying to the production environment, then..."
           echo "- Deploy the artifact to the production environment"
 
   test-production:
+    needs: deploy-production
     runs-on: ubuntu-latest
     steps:
       - run: echo "- Test the artifact in the production environment"
